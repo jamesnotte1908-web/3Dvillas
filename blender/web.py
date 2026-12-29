@@ -44,7 +44,8 @@ def data():
     it = json.load(open(W + '/house_hi.items.json')); c = collections.defaultdict(collections.Counter); [c[r[0]].update([r[2]]) for r in it]; order = [k for k in R if k in c]; ev = [[R[k][2], *(c[k][e] for e in ('measured', 'estimated', 'guessed'))] for k in order]; rest = collections.Counter(); [rest.update(c[k]) for k in c if k not in R]; ev.append(['House and garden', *(rest[e] for e in ('measured', 'estimated', 'guessed'))]); ev.append(['Total', *(sum(r[i] for r in ev) for i in (1, 2, 3))])
     mesh = json.load(open(W + '/bake/mesh.json')); [open(f'{P}model/{n}.bin', 'wb').write(open(f'{W}/bake/{n}.bin', 'rb').read()) for n in mesh]
     by = {**{n: os.path.getsize(f'{P}model/{n}.bin') for n in mesh}, **{os.path.basename(f)[:-5]: os.path.getsize(f) for f in glob.glob(P + 'img/*-*-*.webp')}}
-    json.dump(dict(meshes=mesh, views=V, links=links, evidence=ev, bytes=by), open(P + 'house.json', 'w'), ensure_ascii=False, separators=(',', ':')); print('inside', round(m2([(g['T'], g['XI'], g['T'], g['YI'])]) * 2, 1), 'm2;', *ev, sep='\n')
+    soon = [f"{v['id']}-{m}" for v in V for m in ('day', 'dusk') if not os.path.exists(f"{P}img/360/{v['id']}-{m}.webp")]
+    json.dump(dict(meshes=mesh, views=V, links=links, evidence=ev, bytes=by, **({'soon': soon} if soon else {})), open(P + 'house.json', 'w'), ensure_ascii=False, separators=(',', ':')); print('inside', round(m2([(g['T'], g['XI'], g['T'], g['YI'])]) * 2, 1), 'm2;', *ev, sep='\n')
 
 
 def objects():

@@ -6,6 +6,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), wide = matchMedia(
 const rad = d => d * Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 const turn = (a, b) => { const d = ((b - a + 180) % 360 + 360) % 360 - 180; return a + d; };
 const say = t => { $('#say').textContent = t; };
+let toast = 0; const tell = t => { const h = $('#hint'); say(t); h.textContent = t; h.classList.add('on'); clearTimeout(toast); toast = setTimeout(() => h.classList.remove('on'), 3800); };
 
 const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
 if (!gl) { $('#load-text').textContent = 'This browser cannot show 3D (WebGL 2 is off).'; throw new Error('no webgl2'); }
@@ -121,8 +122,8 @@ function draw() {
 let pins = [];
 function setPins() {
   const box = $('#pins'); box.textContent = ''; pins = [];
-  if (view === 'house' && level !== 'house') for (const v of D.views) { if (v.floor !== (level === 'gf' ? 0 : 1) || !v.pin) continue; add(v.id, v.pin, v.short, v.size, false); }
-  if (view === 'room') for (const l of D.links[room.id]) { const v = byId[l.to]; add(l.to, l.at, l.label || v.short, '', true); }
+  if (view === 'house' && level !== 'house') for (const v of D.views) { if (v.floor !== (level === 'gf' ? 0 : 1) || !v.pin || !has(v.id, 'day')) continue; add(v.id, v.pin, v.short, v.size, false); }
+  if (view === 'room') for (const l of D.links[room.id]) { if (!has(l.to, 'day')) continue; const v = byId[l.to]; add(l.to, l.at, l.label || v.short, '', true); }
   function add(id, at, name, size, go) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pin' + (go ? ' go' : ''); b.innerHTML = '<b></b>' + (go ? '<i></i>' : ''); const s = b.firstChild; s.textContent = name; if (size) { const e = document.createElement('small'); e.textContent = size; s.append(e); } b.setAttribute('aria-label', (go ? 'Go to: ' : 'Stand in: ') + name + (size ? ', ' + size : '')); b.onclick = () => enter(id, go); box.append(b); pins.push({ b, at, go, w: b.offsetWidth, h: b.offsetHeight }); }
 }
 function place() {
@@ -135,7 +136,7 @@ function place() {
 const mx = x => (x - 4.3825) * 100 + 480, my = y => 360 - (y - 3.145) * 100;
 function setMap() {
   const s = $('#map-svg'), NS = 'http://www.w3.org/2000/svg', el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const n in a) e.setAttribute(n, a[n]); p.append(e); return e; }; s.textContent = ''; $('#map-img').src = `img/plan-${room.floor ? 'ff' : 'gf'}.webp`; el('path', { id: 'cone' }, s);
-  for (const v of D.views) if (v.floor === room.floor && !v.out) { const g = el('g', { class: 'spot', role: 'button', tabindex: 0, 'aria-label': 'Stand in: ' + v.title, 'aria-current': v.id === room.id }, s); el('circle', { class: 'hit', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 72 }, g); el('circle', { class: 'dot', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 19 }, g); g.onclick = () => { $('#map').classList.remove('big'); enter(v.id); }; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(v.id); } }; }
+  for (const v of D.views) if (v.floor === room.floor && !v.out && has(v.id, 'day')) { const g = el('g', { class: 'spot', role: 'button', tabindex: 0, 'aria-label': 'Stand in: ' + v.title, 'aria-current': v.id === room.id }, s); el('circle', { class: 'hit', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 72 }, g); el('circle', { class: 'dot', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 19 }, g); g.onclick = () => { $('#map').classList.remove('big'); enter(v.id); }; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(v.id); } }; }
 }
 function cone() { const c = $('#cone'); if (!c || !room) return; const h = Math.atan(ax.t[0]), a = rad(cam.yaw), x = mx(room.pos[0]), y = my(room.pos[1]), R = 165, p = q => `${(x + R * Math.sin(q)).toFixed(1)} ${(y - R * Math.cos(q)).toFixed(1)}`; c.setAttribute('d', room.out ? '' : `M${x} ${y}L${p(a - h)}A${R} ${R} 0 0 1 ${p(a + h)}Z`); }
 // on a phone the first tap makes the plan big, the second one picks a spot (or closes it)
@@ -143,6 +144,7 @@ $('#map').addEventListener('click', e => { if (wide.matches) return; const m = $
 
 /* ---- open the house */
 let byId = {}, liftRun = 0;
+const has = (id, l) => !(D.soon || []).includes(`${id}-${l}`);        // rooms whose pictures are not made yet
 function setLevel(l, quick) {
   level = l; app.dataset.level = l; for (const b of $('#stack').children) b.setAttribute('aria-pressed', b.dataset.level === l);
   const to = l === 'house' ? [0, 0, 0] : l === 'ff' ? [0, 0, 1] : [0, 1, 1], from = [...lift], o = { ...orbit }, me = ++liftRun, up = to[2] > from[2] || to[1] > from[1];
@@ -164,34 +166,34 @@ let ticket = 0;
 async function fadeTo(tex, ms) { if (pano.a === tex) return; if (!pano.a || pano.fade === 0) { pano.a = tex; pano.b = null; pano.k = 0; need(); return; } pano.b = tex; const me = tex; await run(ms, t => { if (pano.b === me) pano.k = t; }); if (pano.b === me) { pano.a = me; pano.b = null; pano.k = 0; need(); } }
 async function sharpen(me) { try { const t = await getPano(room.id, light, true); if (me === ticket) await fadeTo(t, 260); } catch { say('The sharp picture did not load.'); } }
 async function enter(id, walk) {
-  const v = byId[id]; if (!v || (busy && view !== 'room')) return; if (room === v && view === 'room') return; touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; app.classList.remove('rooms-open'); $('#map').classList.remove('big'); const me = ++ticket, first = view !== 'room', soft = getPano(id, light, false); soft.catch(() => {}); inside.zoom = 1;
+  const v = byId[id]; if (!v || (busy && view !== 'room')) return; if (room === v && view === 'room') return; if (!has(id, 'day')) { tell(`${v.title} is not ready yet.`); return; } if (!has(id, light)) setLight('day'); touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; app.classList.remove('rooms-open'); $('#map').classList.remove('big'); const me = ++ticket, first = view !== 'room', soft = getPano(id, light, false); soft.catch(() => {}); inside.zoom = 1;
   if (first) {
     busy = true; view = 'fly'; app.dataset.view = 'fly'; place(); setLevel(v.floor ? 'ff' : v.out ? 'house' : 'gf'); const a = { ...cam }, yaw = turn(a.yaw, v.yaw), fov = insideFov(); room = v; let tex = null; soft.then(t => { tex = t; }).catch(() => {});
     await run(1500, t => { const e = ease(t), q = 1 - (1 - e) ** 1.6; fly = e; cam.x = mix(a.x, v.pos[0], q); cam.y = mix(a.y, v.pos[1], q); cam.z = mix(a.z, v.pos[2], e); cam.yaw = mix(a.yaw, yaw, e); cam.pitch = mix(a.pitch, -4, ease(clamp((t - .25) / .75, 0, 1))); cam.fov = mix(a.fov, fov, e); });
     try { tex = tex || await soft; } catch { failed(); return; } pano.a = tex; pano.b = null; pano.k = 0; await run(420, t => { pano.fade = t; }); fly = 1; busy = false; view = 'room';
   } else {
-    let tex; try { tex = await soft; } catch { say('That room did not load. Try again.'); return; } if (me !== ticket) return; room = v; const y = cam.yaw, to = walk ? y : turn(y, v.yaw), p0 = cam.pitch, p1 = walk ? p0 : -4, fov = cam.fov;
+    let tex; try { tex = await soft; } catch { tell('That room did not load. Try again.'); return; } if (me !== ticket) return; room = v; const y = cam.yaw, to = walk ? y : turn(y, v.yaw), p0 = cam.pitch, p1 = walk ? p0 : -4, fov = cam.fov;
     pins.forEach(p => { p.b.style.visibility = 'hidden'; }); busy = true; if (!walk) { cam.yaw = to; cam.pitch = p1; pano.a = tex; pano.b = null; pano.k = 0; } else { await run(380, t => { cam.fov = fov * (1 - .14 * Math.sin(t * Math.PI / 2)); pano.b = tex; pano.k = ease(t); }); pano.a = tex; pano.b = null; pano.k = 0; } cam.fov = insideFov(); Object.assign(cam, { x: v.pos[0], y: v.pos[1], z: v.pos[2] }); lift[1] = v.floor || v.out ? 0 : 1; lift[2] = v.out ? 0 : 1; level = v.out ? 'house' : v.floor ? 'ff' : 'gf'; app.dataset.level = level; busy = false;
   }
-  app.dataset.view = 'room'; $('#inside').hidden = false; $('#room-title').textContent = v.title; $('#room-size').textContent = v.size || 'Outside'; const n = D.views[(D.views.indexOf(v) + 1) % D.views.length]; const b = $('#next'); b.textContent = `Next: ${n.short}`; b.onclick = () => enter(n.id); $('#map').hidden = !!v.out; for (const q of $('#room-list').querySelectorAll('button')) q.setAttribute('aria-current', q.dataset.id === id); canvas.setAttribute('aria-label', `360 view of ${v.title}. Drag or use the arrow keys to look around.`);
+  app.dataset.view = 'room'; $('#inside').hidden = false; $('#room-title').textContent = v.title; $('#room-size').textContent = v.size || 'Outside'; const L = D.views.filter(q => has(q.id, 'day')), n = L[(L.indexOf(v) + 1) % L.length]; const b = $('#next'); b.textContent = `Next: ${n.short}`; b.onclick = () => enter(n.id); $('#map').hidden = !!v.out; for (const q of $('#room-list').querySelectorAll('button')) q.setAttribute('aria-current', q.dataset.id === id); canvas.setAttribute('aria-label', `360 view of ${v.title}. Drag or use the arrow keys to look around.`);
   if (first) $('#room-title').focus({ preventScroll: true }); say(`${v.title}${v.size ? ', ' + v.size : ''}`); setPins(); if (!v.out) setMap(); url(id); need(); sharpen(me); getPano(n.id, light, false).catch(() => {});
 }
-function failed() { busy = false; pano.fade = 0; fly = 0; room = null; view = 'house'; Object.assign(orbit, level === 'house' ? { el: 21, tz: 2.9, zoom: 1 } : { el: 52, tz: level === 'ff' ? 3.2 : .6, zoom: 1 }); url(level === 'house' ? '' : level === 'ff' ? 'first-floor' : 'ground-floor'); app.dataset.view = 'house'; say('That room did not load. Try again.'); setPins(); need(); }
+function failed() { busy = false; pano.fade = 0; fly = 0; room = null; view = 'house'; Object.assign(orbit, level === 'house' ? { el: 21, tz: 2.9, zoom: 1 } : { el: 52, tz: level === 'ff' ? 3.2 : .6, zoom: 1 }); url(level === 'house' ? '' : level === 'ff' ? 'first-floor' : 'ground-floor'); app.dataset.view = 'house'; tell('That room did not load. Try again.'); setPins(); need(); }
 async function leave(l) {
   if (busy || view !== 'room') return; busy = true; ++ticket; const v = room; pins.forEach(p => { p.b.style.visibility = 'hidden'; }); $('#inside').hidden = true; setLevel(l || (v.out ? 'house' : v.floor ? 'ff' : 'gf'), true); orbit.el = level === 'house' ? 21 : 52; orbit.zoom = 1; orbit.tz = level === 'house' ? 2.9 : level === 'ff' ? 3.2 : .6; const a = { ...cam }; view = 'fly'; app.dataset.view = 'fly'; orbit.az = -turn(-orbit.az, a.yaw) ; orbit.az = clamp(((orbit.az + 180) % 360 + 360) % 360 - 180, -70, 70); const o = orbitCam(), yaw = turn(a.yaw, o.yaw);
   await run(300, t => { pano.fade = 1 - t; }); await run(1200, t => { const e = ease(t); fly = 1 - e; cam.x = mix(a.x, o.x, e); cam.y = mix(a.y, o.y, e); cam.z = mix(a.z, o.z, 1 - (1 - e) ** 1.6); cam.yaw = mix(a.yaw, yaw, e); cam.pitch = mix(a.pitch, o.pitch, e); cam.fov = mix(a.fov, o.fov, e); });
   fly = 0; busy = false; view = 'house'; room = null; app.dataset.view = 'house'; for (const q of $('#room-list').querySelectorAll('button')) q.removeAttribute('aria-current'); canvas.setAttribute('aria-label', '3D model of the house. Drag to turn, pinch or scroll to zoom, arrow keys also turn it.'); setPins(); url(level === 'house' ? '' : level === 'ff' ? 'first-floor' : 'ground-floor'); canvas.focus({ preventScroll: true }); need();
 }
-$('#back').onclick = () => leave(); $('#enter').onclick = () => enter(level === 'ff' ? 'landing' : 'hall');
+$('#back').onclick = () => leave(); $('#enter').onclick = () => enter(level === 'ff' && has('landing', 'day') ? 'landing' : 'hall');
 $('#open-rooms').onclick = () => { app.classList.add('rooms-open'); $('#open-rooms').setAttribute('aria-expanded', 'true'); $('#close-rooms').focus(); };
 const shut = () => { app.classList.remove('rooms-open'); $('#open-rooms').setAttribute('aria-expanded', 'false'); }; $('#close-rooms').onclick = () => { shut(); (view === 'room' ? $('#rooms-2') : $('#open-rooms')).focus(); };
 
 /* ---- day and dusk */
 async function loadLight(l, count) { const n = ['ext', 'site', 'gf', 'ff']; await Promise.all(n.map(async q => { if (!T[l][q]) { T[l][q] = await picture(`img/${q}-${l}-${small ? 2048 : 4096}.webp`, D.bytes[`${q}-${l}-${small ? 2048 : 4096}`], count, true); need(); } })); }
 async function setLight(l) {
-  if (l === light) return; light = l; for (const b of $('#light').children) b.setAttribute('aria-pressed', b.dataset.light === l); const me = l; say(l === 'day' ? 'Daytime' : 'Dusk');
+  if (l === light) return; if (view === 'room' && room && !has(room.id, l)) { tell('Evening pictures of the rooms are not ready yet.'); return; } light = l; for (const b of $('#light').children) b.setAttribute('aria-pressed', b.dataset.light === l); const me = l; say(l === 'day' ? 'Daytime' : 'Dusk');
   try { if (view === 'room') { const t = await getPano(room.id, l, false); if (light !== me) return; app.dataset.light = l; await fadeTo(t, 650); sharpen(ticket); await loadLight(l); if (light === me) k = l === 'dusk' ? 1 : 0; need(); return; }
-    $('#light').setAttribute('aria-busy', 'true'); await loadLight(l); if (light !== me) return; app.dataset.light = l; const a = k, b = l === 'dusk' ? 1 : 0; await run(900, t => { k = mix(a, b, ease(t)); }); } catch { say('The other light did not load. Try again.'); light = l === 'day' ? 'dusk' : 'day'; for (const b of $('#light').children) b.setAttribute('aria-pressed', b.dataset.light === light); } finally { $('#light').removeAttribute('aria-busy'); }
+    $('#light').setAttribute('aria-busy', 'true'); await loadLight(l); if (light !== me) return; app.dataset.light = l; const a = k, b = l === 'dusk' ? 1 : 0; await run(900, t => { k = mix(a, b, ease(t)); }); } catch { tell('The other light did not load. Try again.'); light = l === 'day' ? 'dusk' : 'day'; for (const b of $('#light').children) b.setAttribute('aria-pressed', b.dataset.light === light); } finally { $('#light').removeAttribute('aria-busy'); }
 }
 for (const b of $('#light').children) b.onclick = () => setLight(b.dataset.light);
 
@@ -228,7 +230,7 @@ addEventListener('hashchange', read); addEventListener('popstate', () => { if (!
 
 /* ---- start */
 function lists() {
-  const box = $('#room-list'); for (const [f, t] of [[0, 'Ground floor'], [1, 'First floor'], [2, 'Outside']]) { const h = document.createElement('h3'); h.textContent = t; box.append(h); for (const v of D.views) { if ((v.out ? 2 : v.floor) !== f || v.second) continue; const b = document.createElement('button'); b.type = 'button'; b.dataset.id = v.id; const a = document.createElement('span'), c = document.createElement('span'); a.textContent = v.title; c.textContent = v.size || ''; b.append(a, c); b.onclick = () => enter(v.id); box.append(b); } }
+  const box = $('#room-list'); for (const [f, t] of [[0, 'Ground floor'], [1, 'First floor'], [2, 'Outside']]) { const h = document.createElement('h3'); h.textContent = t; box.append(h); for (const v of D.views) { if ((v.out ? 2 : v.floor) !== f || v.second) continue; const b = document.createElement('button'); b.type = 'button'; b.dataset.id = v.id; const a = document.createElement('span'), c = document.createElement('span'); a.textContent = v.title; c.textContent = v.size || ''; if (!has(v.id, 'day')) { c.textContent = 'Soon'; b.disabled = true; } b.append(a, c); b.onclick = () => enter(v.id); box.append(b); } }
   $('#evidence').innerHTML = D.evidence.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
 }
 (async () => {
