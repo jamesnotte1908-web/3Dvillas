@@ -135,10 +135,11 @@ function place() {
 const mx = x => (x - 4.3825) * 100 + 480, my = y => 360 - (y - 3.145) * 100;
 function setMap() {
   const s = $('#map-svg'), NS = 'http://www.w3.org/2000/svg', el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const n in a) e.setAttribute(n, a[n]); p.append(e); return e; }; s.textContent = ''; $('#map-img').src = `img/plan-${room.floor ? 'ff' : 'gf'}.webp`; el('path', { id: 'cone' }, s);
-  for (const v of D.views) if (v.floor === room.floor && !v.out) { const g = el('g', { class: 'spot', role: 'button', tabindex: 0, 'aria-label': 'Stand in: ' + v.title, 'aria-current': v.id === room.id }, s); el('circle', { class: 'hit', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 72 }, g); el('circle', { class: 'dot', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 19 }, g); g.onclick = () => { if ($('#map').clientWidth > 230) enter(v.id); }; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(v.id); } }; }
+  for (const v of D.views) if (v.floor === room.floor && !v.out) { const g = el('g', { class: 'spot', role: 'button', tabindex: 0, 'aria-label': 'Stand in: ' + v.title, 'aria-current': v.id === room.id }, s); el('circle', { class: 'hit', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 72 }, g); el('circle', { class: 'dot', cx: mx(v.pos[0]), cy: my(v.pos[1]), r: 19 }, g); g.onclick = () => { $('#map').classList.remove('big'); enter(v.id); }; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(v.id); } }; }
 }
 function cone() { const c = $('#cone'); if (!c || !room) return; const h = Math.atan(ax.t[0]), a = rad(cam.yaw), x = mx(room.pos[0]), y = my(room.pos[1]), R = 165, p = q => `${(x + R * Math.sin(q)).toFixed(1)} ${(y - R * Math.cos(q)).toFixed(1)}`; c.setAttribute('d', room.out ? '' : `M${x} ${y}L${p(a - h)}A${R} ${R} 0 0 1 ${p(a + h)}Z`); }
-$('#map').addEventListener('click', e => { if (wide.matches) return; const m = $('#map'), big = m.classList.contains('big'); if (!big) { m.classList.add('big'); } else if (!e.target.closest('.spot')) m.classList.remove('big'); });
+// on a phone the first tap makes the plan big, the second one picks a spot (or closes it)
+$('#map').addEventListener('click', e => { if (wide.matches) return; const m = $('#map'); if (!m.classList.contains('big')) { m.classList.add('big'); e.stopPropagation(); } else if (!e.target.closest('.spot')) m.classList.remove('big'); }, true);
 
 /* ---- open the house */
 let byId = {}, liftRun = 0;
