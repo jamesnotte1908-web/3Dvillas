@@ -49,7 +49,7 @@ async function picture(url, size, count, mips) {
   return t;
 }
 async function mesh(url, m, size) {
-  const q = atob(JSON.parse(await (await grab(url, size, true)).text())), u8 = new Uint8Array(q.length); for (let i = 0; i < q.length; i++) u8[i] = q.charCodeAt(i); const b = u8.buffer, va = gl.createVertexArray(); gl.bindVertexArray(va);
+  const q = atob(JSON.parse(await (await grab(url, size, !['gf', 'ff'].some(n => url.endsWith(`/${n}.json`)))).text())), u8 = new Uint8Array(q.length); for (let i = 0; i < q.length; i++) u8[i] = q.charCodeAt(i); const b = u8.buffer, va = gl.createVertexArray(); gl.bindVertexArray(va);
   const v = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(b, 0, m.v * 12), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, false, 8, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_SHORT, true, 4, m.v * 8);
   const i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(b, m.v * 12), gl.STATIC_DRAW); gl.bindVertexArray(null);
@@ -151,7 +151,7 @@ function setLevel(l, quick) {
   const goal = l === 'house' ? { el: Math.min(o.el, 24), tz: 2.9, zoom: 1 } : { el: clamp(o.el, 48, 80), tz: l === 'ff' ? 3.2 : .6, zoom: 1 }; if (l !== 'house' && o.el > 80) goal.el = 88; above.textContent = goal.el > 80 ? 'Tilt' : 'From above';
   return run(quick ? 1 : 1000, t => { if (me !== liftRun) return; const e = ease(t); for (let i = 1; i < 3; i++) { const d = up ? (i === 2 ? 0 : .22) : (i === 1 ? 0 : .22), q = to[1] === from[1] || to[2] === from[2] ? e : ease(clamp((t - d) / .78, 0, 1)); lift[i] = mix(from[i], to[i], q); } if (view === 'house' && !quick) for (const n in goal) orbit[n] = mix(o[n], goal[n], e); else if (view === 'house') Object.assign(orbit, goal); });
 }
-function level_(l) { if (busy) return; touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; const p = setLevel(l); setPins(); url(l === 'house' ? '' : l === 'ff' ? 'first-floor' : 'ground-floor'); say({ house: 'Whole house', ff: 'First floor open', gf: 'Ground floor open' }[l]); return p; }
+function level_(l) { if (busy) return; if (l !== 'house' && !window.roomsReady) tell('Loading the rooms'); touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; const p = setLevel(l); setPins(); url(l === 'house' ? '' : l === 'ff' ? 'first-floor' : 'ground-floor'); say({ house: 'Whole house', ff: 'First floor open', gf: 'Ground floor open' }[l]); return p; }
 for (const b of $('#stack').children) b.onclick = () => level_(b.dataset.level);
 const above = $('#above'); above.onclick = () => { spin.a = spin.b = 0; const down = orbit.el < 80, o = { ...orbit }, el = down ? 88 : 52, az = down ? turn(o.az, Math.round(o.az / 90) * 90) : o.az; above.textContent = down ? 'Tilt' : 'From above'; run(700, t => { const e = ease(t); orbit.el = mix(o.el, el, e); orbit.az = mix(o.az, az, e); orbit.zoom = mix(o.zoom, down ? 1.02 : 1, e); }); };
 
@@ -189,7 +189,7 @@ $('#open-rooms').onclick = () => { app.classList.add('rooms-open'); $('#open-roo
 const shut = () => { app.classList.remove('rooms-open'); $('#open-rooms').setAttribute('aria-expanded', 'false'); }; $('#close-rooms').onclick = () => { shut(); (view === 'room' ? $('#rooms-2') : $('#open-rooms')).focus(); };
 
 /* ---- day and dusk */
-async function loadLight(l, count) { const n = ['ext', 'site', 'gf', 'ff']; await Promise.all(n.map(async q => { if (!T[l][q]) { T[l][q] = await picture(`img/${q}-${l}-${small ? 2048 : 4096}.webp`, D.bytes[`${q}-${l}-${small ? 2048 : 4096}`], count, true); need(); } })); }
+async function loadLight(l, count, n = ['ext', 'site', 'gf', 'ff']) { await Promise.all(n.map(async q => { if (!T[l][q]) { T[l][q] = await picture(`img/${q}-${l}-${small ? 2048 : 4096}.webp`, D.bytes[`${q}-${l}-${small ? 2048 : 4096}`], count, true); need(); } })); }
 async function setLight(l) {
   if (l === light) return; if (view === 'room' && room && !has(room.id, l)) { tell('Evening pictures of the rooms are not ready yet.'); return; } light = l; for (const b of $('#light').children) b.setAttribute('aria-pressed', b.dataset.light === l); const me = l; say(l === 'day' ? 'Daytime' : 'Dusk');
   try { if (view === 'room') { const t = await getPano(room.id, l, false); if (light !== me) return; app.dataset.light = l; await fadeTo(t, 650); sharpen(ticket); await loadLight(l); if (light === me) k = l === 'dusk' ? 1 : 0; need(); return; }
@@ -237,11 +237,13 @@ function lists() {
   try {
     resize(); addEventListener('resize', resize); new ResizeObserver(resize).observe(app);
     D = await (await fetch('house.json')).json(); byId = Object.fromEntries(D.views.map(v => [v.id, v])); lists(); app.dataset.level = 'house';
-    const q = small ? 2048 : 4096; total = Object.keys(D.meshes).reduce((s, n) => s + D.bytes[n], 0) + ['ext', 'site', 'gf', 'ff'].reduce((s, n) => s + D.bytes[`${n}-day-${q}`], 0);
-    await Promise.all([...Object.entries(D.meshes).map(async ([n, m]) => { M[n] = await mesh(`model/${n}.json`, m, D.bytes[n]); }), loadLight('day', true)]);
+    const q = small ? 2048 : 4096, rooms = ['gf', 'ff'], shell = Object.keys(D.meshes).filter(n => !rooms.includes(n)), part = async n => { M[n] = await mesh(`model/${n}.json`, D.meshes[n], D.bytes[n]); need(); };
+    // the outside first, so the house stands there after a third of the download; the rooms follow while you look at it
+    total = shell.reduce((s, n) => s + D.bytes[n], 0) + ['ext', 'site'].reduce((s, n) => s + D.bytes[`${n}-day-${q}`], 0);
+    await Promise.all([...shell.map(part), loadLight('day', true, ['ext', 'site'])]); const inner = Promise.all([...rooms.map(part), loadLight('day', false, rooms)]).then(() => { window.roomsReady = true; });
     $('#load').classList.add('done'); Object.assign(cam, orbitCam()); need(); window.ready = true;
     if (location.hash) read(); else { const z = orbit.az; if (!still.matches) run(2600, t => { if (!touched) orbit.az = z + 26 * (1 - t) ** 3; }).then(() => { if (!touched) $('#hint').classList.add('on'); }); else $('#hint').classList.add('on'); }
-    const idle = window.requestIdleCallback || (f => setTimeout(f, 1500)); if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => idle(() => { loadLight('dusk').catch(() => {}); getPano('hall', 'day', false).catch(() => {}); }), 1800);
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 1500)); if (!(navigator.connection && navigator.connection.saveData)) inner.then(() => setTimeout(() => idle(() => { loadLight('dusk').catch(() => {}); getPano('hall', 'day', false).catch(() => {}); }), 1200)); inner.catch(() => tell('The rooms did not load. Reload the page to try again.'));
   } catch (e) { console.error(e); $('#load-text').textContent = 'The house did not load. Reload the page to try again.'; }
 })();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });

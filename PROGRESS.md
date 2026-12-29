@@ -8,8 +8,8 @@ Status: owner said "do what you think is best, just finish it", so the stops aft
 | 2 Shell | done: `blender/shell.py`, dimensioned top view in `check/` (local) |
 | 3 Objects | done: 273 items in [OBJECTS.md](OBJECTS.md): 25 measured, 237 estimated, 11 guessed |
 | 4 Living room | done: rendered from five solved video cameras (731, 335, 354.5, 380, 324.5 s); lanterns, curtain heading and weave, and sofa cushions corrected after the comparison |
-| 5 Other rooms | modelled, compared by eye with one or two frames each |
-| 6 Page | `page/`: viewer and house light final; private preview online with all 14 room spots by day. Evening 360 images are rendering |
+| 5 Other rooms | done: modelled, compared by eye with one or two frames each |
+| 6 Page | done: `page/`, all 14 room spots by day and at dusk, private artifact "The Linnet house" |
 
 ## How to rebuild
 Needs Blender 5.3 and a Python with numpy, scipy, pillow. `W` is any work folder.
@@ -54,6 +54,12 @@ Outside 33, 78.5, 22 | hall 386, 146, 156.5 | WC 131, 142, 144 | kitchen/dining 
 ## Weak or missing
 - Never filmed: rear outside wall, the windowless side outside, loft.
 - Weak: hall (presenter in nearly every frame), landing cupboard (dark), wall behind the door in bedroom 3.
+
+## Known differences from the filmed house
+- View outside the windows is plain field and trees, not the real street.
+- Sofa and armchairs are cleaner and firmer than the real ones; curtains at the front window hang a little wider.
+- The far side of the plot, the rear wall outside and the loft were never filmed.
+- Evening light is invented: the video was shot by day.
 
 ## Rules
 - Under 5 cm difference: follow the drawing and log it. Larger: follow the video and list it above.
