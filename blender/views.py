@@ -9,7 +9,7 @@ def jobs(modes, w=4096, only=None, **kw):
     for m in modes:
         for n, r, p, y in VIEWS:
             if only and n not in only: continue
-            lz = None if r in ('hall', 'landing', 'garden') else [F, 9] if p[2] > F else [-1, F]; out.append(dict(dict(name=f'{n}-{m}', mode=m, kind='pano', room=r, pos=p, w=w, h=w // 2, spp=10, min=5, noise=.08, b=(7, 5, 3), lz=lz), **kw))
+            lz = None if r in ('hall', 'landing', 'garden') else [F, 9] if p[2] > F else [-1, F]; out.append(dict(dict(name=f'{n}-{m}', mode=m, kind='pano', room=r, pos=p, w=w, h=w // 2, spp=6, min=4, noise=.10, b=(7, 5, 3), lz=lz), **kw))
     return out
 
 

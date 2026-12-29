@@ -18,6 +18,8 @@ for j in jobs:
         if k.name.startswith(('ceiling',)) and 'no_ceiling' in j: k.hide_render = True
     for k in bpy.data.objects:
         if k.type == 'LIGHT' and 'day' in k.keys(): z = k.matrix_world.translation.z; k.hide_render = bool(j.get('lz')) and not j['lz'][0] <= z <= j['lz'][1]
+    for k in bpy.data.objects:
+        if k.type == 'MESH' and k.matrix_world.translation.z > 1.6: k.hide_render = k.name.split('.')[0] in j.get('hide_names', ())
     r.resolution_x, r.resolution_y, r.resolution_percentage = j['w'], j['h'], 100; c.samples = j.get('spp', 48); c.adaptive_threshold = j.get('noise', .03); c.adaptive_min_samples = j.get('min', 12); c.max_bounces, c.diffuse_bounces, c.glossy_bounces = j.get('b', (8, 5, 4)); k = j['kind']
     if k == 'pano': d.type = 'PANO'; d.panorama_type = 'EQUIRECTANGULAR'; cam.matrix_world = M.Translation(j['pos']) @ M.Rotation(math.radians(j.get('yaw', 0)), 4, 'Z') @ M.Rotation(math.pi / 2, 4, 'X')
     elif k == 'ortho': d.type = 'ORTHO'; d.ortho_scale = j['scale']; cam.matrix_world = M.Translation(j['pos'])

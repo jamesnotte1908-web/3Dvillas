@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Linnet house</title>
+<meta name="claude:search" content="Interactive 3D tour of a furnished three-bedroom house: turn it, lift the roof, open each floor, stand in every room in 360, by day and at dusk, with room sizes. Demo model rebuilt in Blender from a floor plan and a video.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" data-view="house" data-light="day">
+  <canvas id="view" tabindex="0" role="application" aria-label="3D model of the house. Drag to turn, pinch or scroll to zoom, arrow keys also turn it."></canvas>
+  <div id="pins" aria-label="Rooms on this floor"></div>
+
+  <header id="title">
+    <h1 id="name">The Linnet</h1>
+    <p id="about-line">Three bedrooms on two floors, 91 m² inside</p>
+    <p class="demo">Demo model, not for sale</p>
+  </header>
+
+  <div id="light" class="seg" role="group" aria-label="Time of day">
+    <button type="button" data-light="day" aria-pressed="true">Day</button>
+    <button type="button" data-light="dusk" aria-pressed="false">Dusk</button>
+  </div>
+
+  <nav id="stack" aria-label="Open the house">
+    <button type="button" data-level="house" aria-pressed="true"><svg viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><path d="M4 43 24 5h72l20 38z"/></svg><span>Whole house</span></button>
+    <button type="button" data-level="ff" aria-pressed="false"><svg viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><path d="M10 1h100v42H10z"/></svg><span>First floor</span></button>
+    <button type="button" data-level="gf" aria-pressed="false"><svg viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><path d="M10 1h100v42H10z"/></svg><span>Ground floor</span></button>
+  </nav>
+
+  <div id="actions">
+    <button type="button" id="above" class="btn quiet">From above</button>
+    <button type="button" id="open-rooms" class="btn quiet" aria-expanded="false" aria-controls="rooms">Rooms</button>
+    <button type="button" id="enter" class="btn">Step inside</button>
+  </div>
+
+  <aside id="rooms" aria-label="All rooms">
+    <div class="rooms-head"><h2>Rooms</h2><button type="button" id="close-rooms" class="btn quiet">Close</button></div>
+    <div id="room-list"></div>
+    <button type="button" id="open-about" class="link">How this model was made</button>
+  </aside>
+
+  <section id="inside" aria-label="Room view" hidden>
+    <div class="inside-top">
+      <button type="button" id="back" class="btn quiet">Back to the house</button>
+      <div class="room-name"><h2 id="room-title" tabindex="-1"></h2><p id="room-size"></p></div>
+    </div>
+    <div id="map"><img id="map-img" alt=""><svg id="map-svg" viewBox="0 0 960 720" role="group" aria-label="Floor plan. Choose where to stand."></svg></div>
+    <div class="inside-end">
+      <button type="button" id="full" class="btn quiet">Full screen</button>
+      <button type="button" id="rooms-2" class="btn quiet">Rooms</button>
+      <button type="button" id="next" class="btn"></button>
+    </div>
+  </section>
+
+  <p id="hint" aria-hidden="true">Drag to turn. Pinch or scroll to zoom.</p>
+  <div id="load" role="status"><div class="bar"><i id="bar"></i></div><p id="load-text">Loading the house</p></div>
+  <p id="say" class="sr" aria-live="polite"></p>
+</main>
+
+<dialog id="about" aria-labelledby="about-h">
+  <div class="about-in">
+    <div class="rooms-head"><h2 id="about-h">How this model was made</h2><button type="button" id="close-about" class="btn quiet">Close</button></div>
+    <p>This is a demonstration, not a home for sale. The name The Linnet is made up. The model was rebuilt in Blender from two things anyone can film or find: a builder's floor plan and a walk-through video of the finished house.</p>
+    <p>The plan sets the walls, doors and windows. The video sets the finishes, furniture and fittings. Where the two disagree, the model follows the house as it was filmed.</p>
+    <h3>How sure is each object?</h3>
+    <dl class="keys"><div><dt>Measured</dt><dd>Position worked out from two or more video frames.</dd></div><div><dt>Estimated</dt><dd>Seen in the video, placed from one view and the plan.</dd></div><div><dt>Guessed</dt><dd>Never clearly filmed, filled in with something ordinary.</dd></div></dl>
+    <div class="table"><table><thead><tr><th scope="col">Room</th><th scope="col">Measured</th><th scope="col">Estimated</th><th scope="col">Guessed</th></tr></thead><tbody id="evidence"></tbody></table></div>
+    <p>Pictures on the walls are original drawings, not copies. Room sizes are taken wall to wall from the model.</p>
+    <p class="credit">Video reference: <a href="https://www.youtube.com/watch?v=h4Kds_RF6yY" target="_blank" rel="noopener">house tour by Showhomesonline</a>, used under the <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">Creative Commons Attribution licence</a>. The house was remodelled from it; no footage is shown here.</p>
+  </div>
+</dialog>
+<script src="app.js" defer></script>
+</body>
+</html>
