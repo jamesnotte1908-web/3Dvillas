@@ -9,7 +9,7 @@ Status: owner said "do what you think is best, just finish it", so the stops aft
 | 3 Objects | done: 273 items in [OBJECTS.md](OBJECTS.md): 25 measured, 237 estimated, 11 guessed |
 | 4 Living room | done: rendered from five solved video cameras (731, 335, 354.5, 380, 324.5 s); lanterns, curtain heading and weave, and sofa cushions corrected after the comparison |
 | 5 Other rooms | modelled, compared by eye with one or two frames each |
-| 6 Page | `page/`: viewer written; final light and 360 images in progress |
+| 6 Page | `page/`: viewer and house light final; private preview online with 4 of 14 room spots, daytime only. The other 360 images are rendering |
 
 ## How to rebuild
 Needs Blender 5.3 and a Python with numpy, scipy, pillow. `W` is any work folder.

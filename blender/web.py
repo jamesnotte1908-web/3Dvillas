@@ -1,4 +1,5 @@
 """python web.py WORK [light] [pano] [plan] [data]: turns Blender's output into the files the page loads."""
+import base64
 import sys, os, json, re, math, glob, numpy as np, collections
 from PIL import Image; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from tone import tone, curve; from views import VIEWS
 Image.MAX_IMAGE_PIXELS = None; W = sys.argv[1]; todo = sys.argv[2:] or ['light', 'pano', 'plan', 'data']; HERE = os.path.dirname(os.path.abspath(__file__)); P = HERE + '/../page/'; [os.makedirs(P + d, exist_ok=True) for d in ('img/360', 'model')]
@@ -42,8 +43,8 @@ def data():
          'landing': [('bedroom-one', 3.6, 5.48), ('bedroom-two', 5.6, 2.80), ('bedroom-three', 5.6, 5.48), ('bathroom', 5.16, 2.26), ('hall', 4.0, 4.7)], 'bedroom-one': [('landing', 3.55, 5.48), ('en-suite', 2.09, 1.58)], 'en-suite': [('bedroom-one', 2.09, 1.58)], 'bathroom': [('landing', 5.16, 2.26)], 'bedroom-two': [('landing', 5.6, 2.80)], 'bedroom-three': [('landing', 5.6, 5.48)], 'garden': [('living-garden', 1.88, 6.35), ('utility', 4.92, 6.35)]}
     fl = {v['id']: v['floor'] for v in V}; lab = {('landing', 'hall'): 'Down to the hall', ('hall', 'landing'): 'Upstairs', ('living-garden', 'garden'): 'Garden', ('garden', 'living-garden'): 'Living room'}; links = {a: [dict(to=t, at=[x, y, fl[a] * F + (.02 if a != 'garden' else -.1) + (.35 if (a, t) == ('hall', 'landing') else 0)], **({'label': lab[a, t]} if (a, t) in lab else {})) for t, x, y in q] for a, q in L.items()}
     it = json.load(open(W + '/house_hi.items.json')); c = collections.defaultdict(collections.Counter); [c[r[0]].update([r[2]]) for r in it]; order = [k for k in R if k in c]; ev = [[R[k][2], *(c[k][e] for e in ('measured', 'estimated', 'guessed'))] for k in order]; rest = collections.Counter(); [rest.update(c[k]) for k in c if k not in R]; ev.append(['House and garden', *(rest[e] for e in ('measured', 'estimated', 'guessed'))]); ev.append(['Total', *(sum(r[i] for r in ev) for i in (1, 2, 3))])
-    mesh = json.load(open(W + '/bake/mesh.json')); [open(f'{P}model/{n}.bin', 'wb').write(open(f'{W}/bake/{n}.bin', 'rb').read()) for n in mesh]
-    by = {**{n: os.path.getsize(f'{P}model/{n}.bin') for n in mesh}, **{os.path.basename(f)[:-5]: os.path.getsize(f) for f in glob.glob(P + 'img/*-*-*.webp')}}
+    mesh = json.load(open(W + '/bake/mesh.json')); [open(f'{P}model/{n}.json', 'w').write(json.dumps(base64.b64encode(open(f'{W}/bake/{n}.bin', 'rb').read()).decode())) for n in mesh]  # text, because .bin files do not load on public links
+    by = {**{n: os.path.getsize(f'{P}model/{n}.json') for n in mesh}, **{os.path.basename(f)[:-5]: os.path.getsize(f) for f in glob.glob(P + 'img/*-*-*.webp')}}
     soon = [f"{v['id']}-{m}" for v in V for m in ('day', 'dusk') if not os.path.exists(f"{P}img/360/{v['id']}-{m}.webp")]
     json.dump(dict(meshes=mesh, views=V, links=links, evidence=ev, bytes=by, **({'soon': soon} if soon else {})), open(P + 'house.json', 'w'), ensure_ascii=False, separators=(',', ':')); print('inside', round(m2([(g['T'], g['XI'], g['T'], g['YI'])]) * 2, 1), 'm2;', *ev, sep='\n')
 

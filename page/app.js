@@ -49,7 +49,7 @@ async function picture(url, size, count, mips) {
   return t;
 }
 async function mesh(url, m, size) {
-  const b = await (await grab(url, size, true)).arrayBuffer(), va = gl.createVertexArray(); gl.bindVertexArray(va);
+  const q = atob(JSON.parse(await (await grab(url, size, true)).text())), u8 = new Uint8Array(q.length); for (let i = 0; i < q.length; i++) u8[i] = q.charCodeAt(i); const b = u8.buffer, va = gl.createVertexArray(); gl.bindVertexArray(va);
   const v = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(b, 0, m.v * 12), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, false, 8, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_SHORT, true, 4, m.v * 8);
   const i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(b, m.v * 12), gl.STATIC_DRAW); gl.bindVertexArray(null);
@@ -238,7 +238,7 @@ function lists() {
     resize(); addEventListener('resize', resize); new ResizeObserver(resize).observe(app);
     D = await (await fetch('house.json')).json(); byId = Object.fromEntries(D.views.map(v => [v.id, v])); lists(); app.dataset.level = 'house';
     const q = small ? 2048 : 4096; total = Object.keys(D.meshes).reduce((s, n) => s + D.bytes[n], 0) + ['ext', 'site', 'gf', 'ff'].reduce((s, n) => s + D.bytes[`${n}-day-${q}`], 0);
-    await Promise.all([...Object.entries(D.meshes).map(async ([n, m]) => { M[n] = await mesh(`model/${n}.bin`, m, D.bytes[n]); }), loadLight('day', true)]);
+    await Promise.all([...Object.entries(D.meshes).map(async ([n, m]) => { M[n] = await mesh(`model/${n}.json`, m, D.bytes[n]); }), loadLight('day', true)]);
     $('#load').classList.add('done'); Object.assign(cam, orbitCam()); need(); window.ready = true;
     if (location.hash) read(); else { const z = orbit.az; if (!still.matches) run(2600, t => { if (!touched) orbit.az = z + 26 * (1 - t) ** 3; }).then(() => { if (!touched) $('#hint').classList.add('on'); }); else $('#hint').classList.add('on'); }
     const idle = window.requestIdleCallback || (f => setTimeout(f, 1500)); if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => idle(() => { loadLight('dusk').catch(() => {}); getPano('hall', 'day', false).catch(() => {}); }), 1800);
