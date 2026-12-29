@@ -1,0 +1,6 @@
+# Third-party material and large files: re-fetch from the links in PROGRESS.md
+videos/
+plans/
+check/
+work/
+.venv/
