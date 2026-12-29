@@ -6,7 +6,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), wide = matchMedia(
 const rad = d => d * Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 const turn = (a, b) => { const d = ((b - a + 180) % 360 + 360) % 360 - 180; return a + d; };
 const say = t => { $('#say').textContent = t; };
-let toast = 0; const tell = t => { const h = $('#hint'); say(t); h.textContent = t; h.classList.add('on'); clearTimeout(toast); toast = setTimeout(() => h.classList.remove('on'), 3800); };
+let toast = 0; const tell = (t, hold) => { const h = $('#hint'); say(t); h.textContent = t; h.classList.add('on'); clearTimeout(toast); if (!hold) toast = setTimeout(() => h.classList.remove('on'), 3800); };
 
 const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
 if (!gl) { $('#load-text').textContent = 'This browser cannot show 3D (WebGL 2 is off).'; throw new Error('no webgl2'); }
@@ -151,7 +151,14 @@ function setLevel(l, quick) {
   const goal = l === 'house' ? { el: Math.min(o.el, 24), tz: 2.9, zoom: 1 } : { el: clamp(o.el, 48, 80), tz: l === 'ff' ? 3.2 : .6, zoom: 1 }; if (l !== 'house' && o.el > 80) goal.el = 88; above.textContent = goal.el > 80 ? 'Tilt' : 'From above';
   return run(quick ? 1 : 1000, t => { if (me !== liftRun) return; const e = ease(t); for (let i = 1; i < 3; i++) { const d = up ? (i === 2 ? 0 : .22) : (i === 1 ? 0 : .22), q = to[1] === from[1] || to[2] === from[2] ? e : ease(clamp((t - d) / .78, 0, 1)); lift[i] = mix(from[i], to[i], q); } if (view === 'house' && !quick) for (const n in goal) orbit[n] = mix(o[n], goal[n], e); else if (view === 'house') Object.assign(orbit, goal); });
 }
-function level_(l) { if (busy) return; if (l !== 'house' && !window.roomsReady) tell('Loading the rooms'); touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; const p = setLevel(l); setPins(); url(l === 'house' ? '' : l === 'ff' ? 'first-floor' : 'ground-floor'); say({ house: 'Whole house', ff: 'First floor open', gf: 'Ground floor open' }[l]); return p; }
+// the inside of the house loads after the outside. Anything that shows it waits for that, then goes ahead by itself; a failed load is tried again on the next tap
+let fetchRooms = null, roomsLoad = null, want = null;
+const loadRooms = () => roomsLoad || (roomsLoad = fetchRooms().then(() => { window.roomsReady = true; need(); }, e => { roomsLoad = null; throw e; }));
+function whenRooms(go) {
+  if (window.roomsReady) { want = null; return false; } want = go; touched = true; tell('Loading the rooms', true);
+  loadRooms().then(() => { if (want === go) { want = null; $('#hint').classList.remove('on'); go(); } }, () => { if (want === go) { want = null; tell('The rooms did not load. Tap again.'); } }); return true;
+}
+function level_(l) { if (busy) return; if (l === 'house') want = null; else if (whenRooms(() => level_(l))) return; clearTimeout(toast); touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; const p = setLevel(l); setPins(); url(l === 'house' ? '' : l === 'ff' ? 'first-floor' : 'ground-floor'); say({ house: 'Whole house', ff: 'First floor open', gf: 'Ground floor open' }[l]); return p; }
 for (const b of $('#stack').children) b.onclick = () => level_(b.dataset.level);
 const above = $('#above'); above.onclick = () => { spin.a = spin.b = 0; const down = orbit.el < 80, o = { ...orbit }, el = down ? 88 : 52, az = down ? turn(o.az, Math.round(o.az / 90) * 90) : o.az; above.textContent = down ? 'Tilt' : 'From above'; run(700, t => { const e = ease(t); orbit.el = mix(o.el, el, e); orbit.az = mix(o.az, az, e); orbit.zoom = mix(o.zoom, down ? 1.02 : 1, e); }); };
 
@@ -166,7 +173,7 @@ let ticket = 0;
 async function fadeTo(tex, ms) { if (pano.a === tex) return; if (!pano.a || pano.fade === 0) { pano.a = tex; pano.b = null; pano.k = 0; need(); return; } pano.b = tex; const me = tex; await run(ms, t => { if (pano.b === me) pano.k = t; }); if (pano.b === me) { pano.a = me; pano.b = null; pano.k = 0; need(); } }
 async function sharpen(me) { try { const t = await getPano(room.id, light, true); if (me === ticket) await fadeTo(t, 260); } catch { say('The sharp picture did not load.'); } }
 async function enter(id, walk) {
-  const v = byId[id]; if (!v || (busy && view !== 'room')) return; if (room === v && view === 'room') return; if (!has(id, 'day')) { tell(`${v.title} is not ready yet.`); return; } if (!has(id, light)) setLight('day'); touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; app.classList.remove('rooms-open'); $('#map').classList.remove('big'); const me = ++ticket, first = view !== 'room', soft = getPano(id, light, false); soft.catch(() => {}); inside.zoom = 1;
+  const v = byId[id]; if (!v || (busy && view !== 'room')) return; if (room === v && view === 'room') return; if (!has(id, 'day')) { tell(`${v.title} is not ready yet.`); return; } if (!v.out && whenRooms(() => enter(id, walk))) { app.classList.remove('rooms-open'); getPano(id, light, false).catch(() => {}); return; } if (v.out) want = null; if (!has(id, light)) setLight('day'); touched = true; $('#hint').classList.remove('on'); spin.a = spin.b = 0; app.classList.remove('rooms-open'); $('#map').classList.remove('big'); const me = ++ticket, first = view !== 'room', soft = getPano(id, light, false); soft.catch(() => {}); inside.zoom = 1;
   if (first) {
     busy = true; view = 'fly'; app.dataset.view = 'fly'; place(); setLevel(v.floor ? 'ff' : v.out ? 'house' : 'gf'); const a = { ...cam }, yaw = turn(a.yaw, v.yaw), fov = insideFov(); room = v; let tex = null; soft.then(t => { tex = t; }).catch(() => {});
     await run(1500, t => { const e = ease(t), q = 1 - (1 - e) ** 1.6; fly = e; cam.x = mix(a.x, v.pos[0], q); cam.y = mix(a.y, v.pos[1], q); cam.z = mix(a.z, v.pos[2], e); cam.yaw = mix(a.yaw, yaw, e); cam.pitch = mix(a.pitch, v.pitch, ease(clamp((t - .25) / .75, 0, 1))); cam.fov = mix(a.fov, fov, e); });
@@ -180,7 +187,7 @@ async function enter(id, walk) {
 }
 function failed() { busy = false; pano.fade = 0; fly = 0; room = null; view = 'house'; Object.assign(orbit, level === 'house' ? { el: 21, tz: 2.9, zoom: 1 } : { el: 52, tz: level === 'ff' ? 3.2 : .6, zoom: 1 }); url(level === 'house' ? '' : level === 'ff' ? 'first-floor' : 'ground-floor'); app.dataset.view = 'house'; tell('That room did not load. Try again.'); setPins(); need(); }
 async function leave(l) {
-  if (busy || view !== 'room') return; busy = true; ++ticket; const v = room; pins.forEach(p => { p.b.style.visibility = 'hidden'; }); $('#inside').hidden = true; setLevel(l || (v.out ? 'house' : v.floor ? 'ff' : 'gf'), true); orbit.el = level === 'house' ? 21 : 52; orbit.zoom = 1; orbit.tz = level === 'house' ? 2.9 : level === 'ff' ? 3.2 : .6; const a = { ...cam }; view = 'fly'; app.dataset.view = 'fly'; orbit.az = -turn(-orbit.az, a.yaw) ; orbit.az = clamp(((orbit.az + 180) % 360 + 360) % 360 - 180, -70, 70); const o = orbitCam(), yaw = turn(a.yaw, o.yaw);
+  if (busy || view !== 'room') return; busy = true; ++ticket; const v = room; pins.forEach(p => { p.b.style.visibility = 'hidden'; }); $('#inside').hidden = true; setLevel(window.roomsReady ? l || (v.out ? 'house' : v.floor ? 'ff' : 'gf') : 'house', true); orbit.el = level === 'house' ? 21 : 52; orbit.zoom = 1; orbit.tz = level === 'house' ? 2.9 : level === 'ff' ? 3.2 : .6; const a = { ...cam }; view = 'fly'; app.dataset.view = 'fly'; orbit.az = -turn(-orbit.az, a.yaw) ; orbit.az = clamp(((orbit.az + 180) % 360 + 360) % 360 - 180, -70, 70); const o = orbitCam(), yaw = turn(a.yaw, o.yaw);
   await run(300, t => { pano.fade = 1 - t; }); await run(1200, t => { const e = ease(t); fly = 1 - e; cam.x = mix(a.x, o.x, e); cam.y = mix(a.y, o.y, e); cam.z = mix(a.z, o.z, 1 - (1 - e) ** 1.6); cam.yaw = mix(a.yaw, yaw, e); cam.pitch = mix(a.pitch, o.pitch, e); cam.fov = mix(a.fov, o.fov, e); });
   fly = 0; busy = false; view = 'house'; room = null; app.dataset.view = 'house'; for (const q of $('#room-list').querySelectorAll('button')) q.removeAttribute('aria-current'); canvas.setAttribute('aria-label', '3D model of the house. Drag to turn, pinch or scroll to zoom, arrow keys also turn it.'); setPins(); url(level === 'house' ? '' : level === 'ff' ? 'first-floor' : 'ground-floor'); canvas.focus({ preventScroll: true }); need();
 }
@@ -240,10 +247,10 @@ function lists() {
     const q = small ? 2048 : 4096, rooms = ['gf', 'ff'], shell = Object.keys(D.meshes).filter(n => !rooms.includes(n)), part = async n => { M[n] = await mesh(`model/${n}.json`, D.meshes[n], D.bytes[n]); need(); };
     // the outside first, so the house stands there after a third of the download; the rooms follow while you look at it
     total = shell.reduce((s, n) => s + D.bytes[n], 0) + ['ext', 'site'].reduce((s, n) => s + D.bytes[`${n}-day-${q}`], 0);
-    await Promise.all([...shell.map(part), loadLight('day', true, ['ext', 'site'])]); const inner = Promise.all([...rooms.map(part), loadLight('day', false, rooms)]).then(() => { window.roomsReady = true; });
+    await Promise.all([...shell.map(part), loadLight('day', true, ['ext', 'site'])]); fetchRooms = () => Promise.all([...rooms.map(part), loadLight('day', false, rooms)]); const inner = loadRooms(); inner.catch(() => {});
     $('#load').classList.add('done'); Object.assign(cam, orbitCam()); need(); window.ready = true;
     if (location.hash) read(); else { const z = orbit.az; if (!still.matches) run(2600, t => { if (!touched) orbit.az = z + 26 * (1 - t) ** 3; }).then(() => { if (!touched) $('#hint').classList.add('on'); }); else $('#hint').classList.add('on'); }
-    const idle = window.requestIdleCallback || (f => setTimeout(f, 1500)); if (!(navigator.connection && navigator.connection.saveData)) inner.then(() => setTimeout(() => idle(() => { loadLight('dusk').catch(() => {}); getPano('hall', 'day', false).catch(() => {}); }), 1200)); inner.catch(() => tell('The rooms did not load. Reload the page to try again.'));
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 1500)); if (!(navigator.connection && navigator.connection.saveData)) inner.then(() => setTimeout(() => idle(() => { loadLight('dusk').catch(() => {}); getPano('hall', 'day', false).catch(() => {}); }), 1200)).catch(() => {});
   } catch (e) { console.error(e); $('#load-text').textContent = 'The house did not load. Reload the page to try again.'; }
 })();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
