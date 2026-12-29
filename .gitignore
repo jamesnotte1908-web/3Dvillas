@@ -4,3 +4,4 @@ plans/
 check/
 work/
 .venv/
+__pycache__/
