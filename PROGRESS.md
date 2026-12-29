@@ -7,7 +7,7 @@ Status: owner said "do what you think is best, just finish it", so the stops aft
 | 1 Check | done |
 | 2 Shell | done: `blender/shell.py`, dimensioned top view in `check/` (local) |
 | 3 Objects | done: 273 items in [OBJECTS.md](OBJECTS.md): 25 measured, 237 estimated, 11 guessed |
-| 4 Living room | modelled and compared with the video at 731, 335 and 354.5 s |
+| 4 Living room | done: rendered from five solved video cameras (731, 335, 354.5, 380, 324.5 s); lanterns, curtain heading and weave, and sofa cushions corrected after the comparison |
 | 5 Other rooms | modelled, compared by eye with one or two frames each |
 | 6 Page | `page/`: viewer written; final light and 360 images in progress |
 
@@ -17,6 +17,8 @@ Needs Blender 5.3 and a Python with numpy, scipy, pillow. `W` is any work folder
 2. `blender -b W/house_lo.blend -P blender/bake.py -- W/bake` joins and unwraps it. `blender -b W/bake/bake.blend -P blender/light.py -- W/bake 4096 4 ext-day site-day gf-day ff-day` bakes the light (also `-dusk`, `-albedo`, `-normal`).
 3. `python blender/views.py day dusk > W/jobs.json`, then `blender -b W/house_hi.blend -P blender/render.py -- W/pano W/jobs.json` renders the 360 images.
 4. `python blender/web.py W light plan pano data objects` writes the page files and OBJECTS.md. `python blender/plan.py W out.png` draws the dimensioned plans.
+
+`bake.py` packs its textures differently on every run, so after running it bake all four sets again; old light pictures will not fit.
 
 Third-party files (video, drawings, frames) are not in git because this repo is public. Re-fetch them from the links below.
 

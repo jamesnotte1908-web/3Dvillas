@@ -72,6 +72,7 @@ function run(ms, f) {
 /* ---- camera */
 const FOV = 34;
 function orbitCam() {
+  app.classList.toggle('near', orbit.zoom < .8);
   const a = W / H, sv = rad(FOV) / 2, sh = Math.atan(Math.tan(sv) * a * (wide.matches ? (W - 336) / W : 1)), fit = (level === 'house' ? 7.9 : 6.1) / Math.sin(Math.min(sv, sh)) * (a < 1 ? .80 : .92), d = fit * orbit.zoom, e = rad(orbit.el), z = rad(orbit.az);
   return { x: orbit.tx + d * Math.cos(e) * Math.sin(z), y: orbit.ty - d * Math.cos(e) * Math.cos(z), z: orbit.tz + d * Math.sin(e), yaw: -orbit.az, pitch: -orbit.el, fov: FOV };
 }
@@ -174,7 +175,7 @@ async function enter(id, walk) {
   app.dataset.view = 'room'; $('#inside').hidden = false; $('#room-title').textContent = v.title; $('#room-size').textContent = v.size || 'Outside'; const n = D.views[(D.views.indexOf(v) + 1) % D.views.length]; const b = $('#next'); b.textContent = `Next: ${n.short}`; b.onclick = () => enter(n.id); $('#map').hidden = !!v.out; for (const q of $('#room-list').querySelectorAll('button')) q.setAttribute('aria-current', q.dataset.id === id); canvas.setAttribute('aria-label', `360 view of ${v.title}. Drag or use the arrow keys to look around.`);
   if (first) $('#room-title').focus({ preventScroll: true }); say(`${v.title}${v.size ? ', ' + v.size : ''}`); setPins(); if (!v.out) setMap(); url(id); need(); sharpen(me); getPano(n.id, light, false).catch(() => {});
 }
-function failed() { busy = false; pano.fade = 0; fly = 0; view = 'house'; app.dataset.view = 'house'; say('That room did not load. Try again.'); setPins(); need(); }
+function failed() { busy = false; pano.fade = 0; fly = 0; room = null; view = 'house'; Object.assign(orbit, level === 'house' ? { el: 21, tz: 2.9, zoom: 1 } : { el: 52, tz: level === 'ff' ? 3.2 : .6, zoom: 1 }); url(level === 'house' ? '' : level === 'ff' ? 'first-floor' : 'ground-floor'); app.dataset.view = 'house'; say('That room did not load. Try again.'); setPins(); need(); }
 async function leave(l) {
   if (busy || view !== 'room') return; busy = true; ++ticket; const v = room; pins.forEach(p => { p.b.style.visibility = 'hidden'; }); $('#inside').hidden = true; setLevel(l || (v.out ? 'house' : v.floor ? 'ff' : 'gf'), true); orbit.el = level === 'house' ? 21 : 52; orbit.zoom = 1; orbit.tz = level === 'house' ? 2.9 : level === 'ff' ? 3.2 : .6; const a = { ...cam }; view = 'fly'; app.dataset.view = 'fly'; orbit.az = -turn(-orbit.az, a.yaw) ; orbit.az = clamp(((orbit.az + 180) % 360 + 360) % 360 - 180, -70, 70); const o = orbitCam(), yaw = turn(a.yaw, o.yaw);
   await run(300, t => { pano.fade = 1 - t; }); await run(1200, t => { const e = ease(t); fly = 1 - e; cam.x = mix(a.x, o.x, e); cam.y = mix(a.y, o.y, e); cam.z = mix(a.z, o.z, 1 - (1 - e) ** 1.6); cam.yaw = mix(a.yaw, yaw, e); cam.pitch = mix(a.pitch, o.pitch, e); cam.fov = mix(a.fov, o.fov, e); });
@@ -217,7 +218,7 @@ addEventListener('keydown', e => {
 const full = $('#full'); full.hidden = !document.fullscreenEnabled || small; document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
 full.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
 $('#rooms-2').onclick = () => { if (app.classList.toggle('rooms-open')) $('#close-rooms').focus(); };
-$('#open-about').onclick = () => $('#about').showModal(); $('#close-about').onclick = () => $('#about').close(); $('#about').onclick = e => { if (e.target === $('#about')) $('#about').close(); };
+$('#demo').onclick = $('#open-about').onclick = () => $('#about').showModal(); $('#close-about').onclick = () => $('#about').close(); $('#about').onclick = e => { if (e.target === $('#about')) $('#about').close(); };
 
 /* ---- address */
 let mine = ''; function url(h) { if (location.hash.slice(1) === h) return; mine = h; try { if (h) location.hash = h; else history.pushState(null, '', location.pathname + location.search); } catch { /* no address bar here */ } }

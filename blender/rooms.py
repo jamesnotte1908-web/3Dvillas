@@ -7,16 +7,16 @@ import shell; from shell import boxes, W, D, T, XI, YI, H, F, tiles, wall_tiles
 M_, E_, G_ = 'measured', 'estimated', 'guessed'
 
 
-def lean(m, x, y, z, rz=0, back=.28, s=.45, seed=0, item=None, why='', pipe='black', chop=.05): put(lounge_cushion, m, s, pipe, chop, seed, x=x, y=y, z=z, rz=rz, rx=-back, item=item, ev=E_, why=why)
+def lean(m, x, y, z, rz=0, back=.28, s=.45, seed=0, item=None, why='', pipe='black', chop=.06): put(lounge_cushion, m, s, pipe, chop, seed, x=x, y=y, z=z, rz=rz, rx=-back, item=item, ev=E_, why=why)
 
 
 def living():
     LX, RX = T, 3.45
     # curtains and poles: pole ends solved
     z = 2.215
-    put(curtains, 1.86, 2.17, 'tweed', .40, 6, 1, **on('left', LX, 3.12, z), item='Curtains on pole, side window', ev=M_, why='both pole ends solved from 4 frames')
-    put(curtains, 2.04, 2.17, 'tweed', .36, 6, 5, **on('rear', YI, 1.866, z), item='Curtains on pole, garden doors', ev=M_, why='both pole ends solved')
-    put(curtains, 2.06, 2.17, 'tweed', .36, 6, 9, **on('front', T, 1.78, z), item='Curtains on pole, front window', ev=M_, why='left end solved, right end by symmetry')
+    put(curtains, 1.86, 2.17, 'tweed', .40, 8, 1, **on('left', LX, 3.12, z), item='Curtains on pole, side window', ev=M_, why='both pole ends solved from 4 frames')
+    put(curtains, 2.04, 2.17, 'tweed', .36, 8, 5, **on('rear', YI, 1.866, z), item='Curtains on pole, garden doors', ev=M_, why='both pole ends solved')
+    put(curtains, 2.06, 2.17, 'tweed', .36, 8, 9, **on('front', T, 1.78, z), item='Curtains on pole, front window', ev=M_, why='left end solved, right end by symmetry')
     for i, (y, n) in enumerate(((1.46, 'front'), (4.94, 'rear'))):
         put(console, **on('left', LX + .02, y), item=f'Console table, {n}', ev=M_, why='top corner and feet solved'); put(picture, .71, .80, 'art_abstract', 'frame_silver', .085, .055, 4, .045, **on('left', LX, (1.445, 4.857)[i], 1.52), item=f'Framed picture, {n}', ev=M_, why='four corners solved; the art is original')
         with at(**{k: v for k, v in on('left', LX + .17, y, .777).items()}):
@@ -27,7 +27,7 @@ def living():
     put(sofa, **dict(x=3.30, y=3.47, rz=-pi / 2), item='Two-seat sofa', ev=M_, why='ends, front and back solved, 1.88 m')
     put(sofa, .97, .88, 1, x=1.585, y=.71, rz=pi, item='Matching armchair by the front window', ev=M_, why='front corner solved, width estimated')
     put(woven_chair, x=1.745, y=5.88, item='Woven armchair', ev=M_, why='feet and arms solved, 0.95 x 0.83 m')
-    for m, y, d, r, s in (('yellow', 4.14, .30, -.42, 1), ('swirl', 3.93, .42, -.25, 2), ('yellow', 2.80, .30, .42, 3), ('swirl', 3.02, .42, .25, 4)): lean(m, 3.30 - .05 - d, y, .475, -pi / 2 + r, .30, .45, s, f'Cushion, {m}', 'sofa, 354 s')
+    for m, y, d, r, s in (('yellow', 4.03, .36, .36, 1), ('swirl', 3.84, .48, .50, 2), ('yellow', 2.88, .32, -.10, 3), ('swirl', 3.07, .42, -.16, 4)): lean(m, 3.30 - .05 - d, y, .475, -pi / 2 + r, .30, .45, s, f'Cushion, {m}', 'sofa, 354 s')
     lean('yellow', 1.60, .71 + .36, .475, pi + .12, .30, .45, 6, 'Cushion, yellow', 'armchair, 731 s'); lean('swirl', 1.76, 5.88 - .27, .475, -.08, .24, .44, 7, 'Cushion, swirl', 'woven chair, 335 s')
     put(coffee_table, x=1.63, y=3.38, rz=pi / 2, item='Coffee table', ev=M_, why='base corners solved'); put(bowl, .175, x=1.61, y=3.16, z=.39, item='Silver bowl', ev=E_, why='731 s'); put(bowl, .175, x=1.66, y=3.62, z=.39, item='Silver bowl', ev=E_, why='731 s')
     put(floor_lamp, x=3.22, y=5.23, item='Silver floor lamp', ev=M_, why='base and shade solved, 1.74 m tall'); put(side_table, x=3.33, y=4.71, rz=-pi / 2, item='Glass side table', ev=E_, why='corners on an assumed height'); put(cloche, x=3.10, y=4.82, z=.5, item='Glass cloche', ev=E_, why='354 s'); [put(ball, 'glass ball', .055, 'gold', x=x, y=y, z=.555, item='Gold ball', ev=E_, why='354 s') for x, y in ((3.18, 4.62), (3.01, 4.65))]
@@ -54,7 +54,7 @@ def kitchen():
     for sx in (-1, 1):
         for sy in (-1, 1): put(dining_chair, x=6.98 + sx * .60, y=1.92 + sy * .36, rz=-sx * pi / 2, item='Dining chair', ev=E_, why='742 and 146 s'); put(setting, x=6.98 + sx * .26, y=1.92 + sy * .36, z=.75, rz=sx * pi / 2, item='Place setting', ev=E_, why='742 s')
     put(big_flowers, x=6.98, y=1.92, z=.75, item='Yellow flowers in glass vase', ev=E_, why='742 s'); put(wall_clock, **on('right', R, 2.42, 1.50), item='Skeleton wall clock, 1.14 m', ev=E_, why='742 and 746 s'); put(radiator, 1.05, .60, .15, **on('right', R, 1.95), item='Radiator', ev=E_, why='746 s'); put(radiator, .90, .60, .15, **on('left', 5.69, 2.72), item='Radiator', ev=E_, why='742 s'); put(picture, .58, .72, 'art_leaves', 'gloss', .045, .05, 0, .035, **on('left', 5.69, 2.80, 1.55), item='Framed leaf print', ev=E_, why='742 s; the art is original')
-    put(curtains, 2.04, 2.17, 'tweed', .34, 5, 21, **on('front', T, 6.98, 2.215), item='Curtains on pole', ev=E_, why='746 s'); [put(patterned_vase, x=x, y=.19, z=.45, item='Patterned vase', ev=E_, why='78 and 288 s') for x in (6.42, 6.98, 7.54)]
+    put(curtains, 2.04, 2.17, 'tweed', .34, 8, 21, **on('front', T, 6.98, 2.215), item='Curtains on pole', ev=E_, why='746 s'); [put(patterned_vase, x=x, y=.19, z=.45, item='Patterned vase', ev=E_, why='78 and 288 s') for x in (6.42, 6.98, 7.54)]
     for x, y in ((6.3, 5.2), (7.5, 5.2), (6.3, 3.9), (7.5, 3.0), (6.3, 2.5), (6.3, 1.1), (7.7, 1.1)): put(downlight, x=x, y=y, z=H, item='Ceiling downlight', ev=E_, why='746 s')
     [put(speaker, x=7.0, y=y, z=H, item='Ceiling speaker', ev=E_, why='746 s') for y in (4.5, 1.7)]; put(plate, 'switch', **on('left', 5.57, 2.02 - .92, 1.15)); [put(plate, 'socket', **on('right', R, y, 1.18), item='Double socket', ev=E_, why='742 s') for y in (3.95, 5.62)]
 

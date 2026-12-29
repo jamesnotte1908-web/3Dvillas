@@ -5,10 +5,15 @@ Image.MAX_IMAGE_PIXELS = None; W = sys.argv[1]; todo = sys.argv[2:] or ['light',
 EV = dict(day=-.25, dusk=2.35); NEUTRAL = dict(day=(1.05, 1.0, .92), dusk=(.95, 1.0, 1.08)); OUTSIDE = (.97, 1.05, .92)
 
 
+ONLY = os.environ.get('ONLY', '')
+
+
 def light():
     from oidn import denoise
-    for f in sorted(glob.glob(W + '/bake/*-day.npy') + glob.glob(W + '/bake/*-dusk.npy')):
-        n, m = os.path.basename(f)[:-4].split('-'); x = np.load(f).astype('f4'); a = np.load(f'{W}/bake/{n}-albedo.npy').astype('f4'); q = np.load(f'{W}/bake/{n}-normal.npy').astype('f4'); y = denoise(np.minimum(x[..., :3], 30), np.clip(a[..., :3], 0, 1), q[..., :3] * 2 - 1); ev = EV[m] + (.9 if m == 'dusk' and n in ('site', 'ext') else 0); y = np.maximum(y, 0) * 2 ** ev * np.array(OUTSIDE if m == 'dusk' and n in ('site', 'ext') else NEUTRAL[m], 'f4'); im = Image.fromarray((np.clip(curve(y), 0, 1) * 255 + .5).astype('u1'))
+    for f in sorted(glob.glob(W + f'/bake/{ONLY}*-day.npy') + glob.glob(W + f'/bake/{ONLY}*-dusk.npy')):
+        n, m = os.path.basename(f)[:-4].split('-'); x = np.load(f).astype('f4'); a = np.load(f'{W}/bake/{n}-albedo.npy').astype('f4'); q = np.load(f'{W}/bake/{n}-normal.npy').astype('f4'); y = denoise(np.minimum(x[..., :3], 30), np.clip(a[..., :3], 0, 1), q[..., :3] * 2 - 1)
+        if n == 'ext': A = np.clip(a[..., :3], 0, 1); L = y.mean(-1) / np.maximum(A.mean(-1), .02); y = np.maximum(y, A * np.percentile(L[A.mean(-1) > .02], 50) * .30)  # brick hidden by the roof still reads as brick once it lifts
+        ev = EV[m] + (.9 if m == 'dusk' and n in ('site', 'ext') else 0); y = np.maximum(y, 0) * 2 ** ev * np.array(OUTSIDE if m == 'dusk' and n in ('site', 'ext') else NEUTRAL[m], 'f4'); im = Image.fromarray((np.clip(curve(y), 0, 1) * 255 + .5).astype('u1'))
         for s in (4096, 2048): (im if im.width == s else im.resize((s, s), Image.LANCZOS)).save(f'{P}img/{n}-{m}-{s}.webp', quality=80 if s == 2048 else 76, method=5)
         print(n, m, im.size, [os.path.getsize(f'{P}img/{n}-{m}-{s}.webp') // 1024 for s in (4096, 2048)], 'KB', flush=True)
 

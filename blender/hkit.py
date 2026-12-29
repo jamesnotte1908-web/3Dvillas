@@ -205,13 +205,13 @@ def weld(o, d=.0004):
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=d); bm.to_mesh(o.data); bm.free()
 
 
-def pillow(w, h, t, m, pipe=None, chop=0, seed=0, back=None):
+def pillow(w, h, t, m, pipe=None, chop=0, seed=0, back=None, ear=.055):
     """Scatter cushion, width along x, height along z, front towards -y, bottom edge on z = 0."""
     n = lod(22, 9); vs, uv, ix, fs, mi = [], [], {}, [], []
     def pos(u, v, s):
-        k = (max(0, 1 - abs(u) ** 2.6) * max(0, 1 - abs(v) ** 2.6)) ** .55; d = chop * math.exp(-(u / .42) ** 2) * max(0, (v + .2) / 1.2) ** 1.6
+        k = (max(0, 1 - abs(u) ** 2.6) * max(0, 1 - abs(v) ** 2.6)) ** .55; d = chop * math.exp(-(abs(u) / .44) ** 1.6) * max(0, (v + .2) / 1.2) ** 1.6
         wr = .006 * noise.noise(V((u * 3 + seed, v * 3, s * 2 + seed))) * k
-        return (w / 2 * u * (1 - .055 * (1 - v * v) * abs(u) ** 3), s * (t / 2 * k * (1 - .55 * d / max(chop, 1e-6) * (chop > 0)) + wr), h / 2 + h / 2 * v * (1 - .055 * (1 - u * u) * abs(v) ** 3) - d)
+        return (w / 2 * u * (1 - ear * (1 - v * v) * abs(u) ** 3), s * (t / 2 * k * (1 - .55 * d / max(chop, 1e-6) * (chop > 0)) + wr), h / 2 + h / 2 * v * (1 - ear * (1 - u * u) * abs(v) ** 3) - d)
     for s in (-1, 1):
         for j in range(n + 1):
             for i in range(n + 1):
@@ -222,7 +222,7 @@ def pillow(w, h, t, m, pipe=None, chop=0, seed=0, back=None):
             for i in range(n): f = (ix[s, i, j], ix[s, i + 1, j], ix[s, i + 1, j + 1], ix[s, i, j + 1]); fs.append(f if s < 0 else f[::-1]); mi.append(1 if s > 0 and back else 0)
     mesh('cushion', vs, fs, [m, back] if back else m, uv, True, mi=mi)
     if pipe and pipe != 'm':
-        q = [(i, 0) for i in range(n)] + [(n, i) for i in range(n)] + [(n - i, n) for i in range(n)] + [(0, n - i) for i in range(n)]; tube('piping', [vs[ix[-1, i, j]] for i, j in q], .0045, pipe, lod(6, 3), closed=True)
+        q = [(i, 0) for i in range(n)] + [(n, i) for i in range(n)] + [(n - i, n) for i in range(n)] + [(0, n - i) for i in range(n)]; tube('piping', [vs[ix[-1, i, j]] for i, j in q], .0028, pipe, lod(6, 3), closed=True)
 
 
 def drape(name, w, l, m, side=.45, foot=.45, r=.045, amp=.022, seed=0, uv0=(0, 0), crown=.02, head=0, zmin=None):
@@ -247,9 +247,9 @@ def curtain(w, h, m, waves=6, seed=0, flare=1.25, depth=.045):
     """One pinch-pleated curtain, hanging from z = 0 down to -h, w wide at the top, in the x-z plane."""
     nu, nv = waves * lod(16, 7), lod(30, 7); r = random.Random(seed); n = waves + 2; ph, am, dr = [[r.uniform(a, b) for _ in range(n)] for a, b in ((-.16, .16), (.65, 1.3), (-.25, .25))]; vs, uv = [], []
     for j in range(nv + 1):
-        t = (j / nv) ** 1.5; d = h * t; z = -d; hd = max(0, 1 - d / .10); k = .30 * hd + (1 - hd) * min(1, .42 + d / .55)       # tight pleats at the head, opening into soft folds
+        t = (j / nv) ** 1.5; d = h * t; z = -d; pin = math.exp(-((d - .105) / .035) ** 2); hd = max(0, 1 - d / .20); k = (.62 * hd + (1 - hd) * min(1, .40 + d / .60)) * (1 - .62 * pin)       # a fanned heading, pinched at 10 cm, opening into soft folds
         for i in range(nu + 1):
-            u = i / nu; x = u * waves; c = min(int(x), waves - 1); f = x - c; e = f * f * (3 - 2 * f); mix = lambda q: q[c] * (1 - e) + q[c + 1] * e; ww = w * (1 + (flare - 1) * t ** 1.1); s = cos(2 * pi * (x + mix(ph) + mix(dr) * t)); s = s * (1 - .55 * hd) + hd * .75 * (abs(s) ** 6) * (1 if s > 0 else -.3)
+            u = i / nu; x = u * waves; c = min(int(x), waves - 1); f = x - c; e = f * f * (3 - 2 * f); mix = lambda q: q[c] * (1 - e) + q[c + 1] * e; ww = w * (1 + (flare - 1) * t ** 1.1) * (1 - .07 * pin); s = cos(2 * pi * (x + mix(ph) + mix(dr) * t)); s = s * (1 - .55 * hd) + max(hd * .5, pin) * .9 * (abs(s) ** 6) * (1 if s > 0 else -.25)
             vs.append(((u - .5) * ww + .012 * sin(2.4 * t + seed + u * 5) * t, -depth * mix(am) * k * s, z)); uv.append((u * w * 2.1, h - d))
     q = nu + 1; mesh('curtain', vs, [(j * q + i, (j + 1) * q + i, (j + 1) * q + i + 1, j * q + i + 1) for j in range(nv) for i in range(nu)], m, uv, True)
 

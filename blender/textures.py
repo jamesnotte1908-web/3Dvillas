@@ -53,19 +53,21 @@ def mosaic():                                                # .6 x .6 m, strips
     save('mosaic',C)
 mosaic()
 # ---- fabrics
-def tweed():                                                 # .48 x .48 m, irregular woven bands
-    N=1024; y,x=np.mgrid[:N,:N]; r=np.random.default_rng(77); C=np.zeros((N,N,3)); cols=[(166,154,140),(124,113,104),(186,175,160),(150,138,126),(104,94,88),(174,162,148),(158,144,130)]; j=0; k=0
-    while j<N:
-        h=int(r.integers(7,24)); h=min(h,N-j); c=np.array(cols[k%7 if r.random()<.75 else int(r.integers(7))],float); d=np.array(cols[(k+3)%7],float); L=int(r.choice([64,128])); o=int(r.integers(L)); on=((x[j:j+h]+o)%L)<L*.62 if k%2 else np.zeros((h,N),bool)
-        C[j:j+h]=np.where(on[...,None],d*.35+c*.65,c); j+=h; k+=1
-    f=(((x//4)+(y//4))%2)*.10+.95; C*=f[...,None]; C*=(.82+.36*noise(N,N,.3,50,60))[...,None]; save('tweed',C)
+def tweed():                                                 # .48 x .48 m: soft woven bands with paired rows of dark stitches
+    N=1024; y,x=np.mgrid[:N,:N]; r=np.random.default_rng(77); C=np.zeros((N,N,3)); cols=[(186,166,144),(160,139,119),(196,178,157),(146,125,107),(178,157,136)]; j=0; k=0
+    while j<N: h=min(int(r.integers(10,26)),N-j); C[j:j+h]=cols[(k*2+int(r.integers(2)))%5]; j+=h; k+=1
+    for q in range(8):                                       # a stitched band every 6 cm, every other one lighter
+        c=q*128+40; o=int(r.integers(32)); C[c-16:c+34]*=.86
+        for w in (0,16): m=(((x[c+w:c+w+8]+o)%32)<17); C[c+w:c+w+8]=np.where(m[...,None],np.array((58,44,42) if q%2 else (84,66,60)),C[c+w:c+w+8])
+        C[c+66:c+70]*=.78
+    f=(((x//4)+(y//4))%2)*.12+.94; C*=f[...,None]; C*=(.88+.24*noise(N,N,.3,50,60))[...,None]; save('tweed',C)
 tweed()
-def swirl():                                                 # marbled lines
-    y,x=np.mgrid[:1024,:1024]/1024.; n1=noise(1024,1024,3.4,61,1,9); n2=noise(1024,1024,3.4,62,1,9); v=y*20+n1*8+n2*4+.35*np.sin(x*2*np.pi*3+n1*9); t=.5+.5*np.sin(2*np.pi*v/1.6); u=.5+.5*np.sin(2*np.pi*v/.8+1)
-    C=lerp(col((104,96,104)),col((214,204,202)),np.clip((t-.45)*3,0,1)); C=lerp(C,col((46,40,48)),np.clip((u-.78)*6,0,1)); save('swirl',C)
+def swirl():                                                 # grey marble with fine dark lines that come and go
+    y,x=np.mgrid[:1024,:1024]/1024.; n1=noise(1024,1024,3.6,61,1,5); n2=noise(1024,1024,3.0,62,2,8); g=noise(1024,1024,2.6,64,1,8); lo,hi=np.percentile(g,[8,92]); g=np.clip((g-lo)/(hi-lo),0,1); v=y*24+n1*11+n2*2.2+1.6*np.sin(2*np.pi*x+n1*5); f=v%1; soft=.5+.5*np.sin(2*np.pi*v*.5)
+    C=lerp(col((112,107,112)),col((156,150,154)),soft); L=lerp(col((170,165,167)),col((228,224,224)),soft); C=lerp(C,L,np.clip((g-.42)*2.6,0,1)); ln=np.clip(1-np.abs(f-.5)/(.05+.16*g),0,1)**.6; C=lerp(C,col((44,38,48)),ln*np.clip((g-.30)*2.2,.12,.95)); save('swirl',C)
 swirl()
 def linen(name,c,k=.10): y,x=np.mgrid[:512,:512]; a=noise(512,512,.6,70,30); w=.5*np.sin(x*2*np.pi/6)+.5*np.sin(y*2*np.pi/6); save(name,col(c)*(1-k+k*2*a+.03*w)[...,None])
-for n_,c_ in dict(linen_cream=(226,218,204),linen_yellow=(222,204,38),linen_charcoal=(58,62,72),linen_taupe=(164,154,142),linen_grey=(120,122,132),linen_plum=(116,66,72),linen_white=(238,236,232)).items(): linen(n_,c_)
+for n_,c_ in dict(linen_cream=(226,218,204),linen_yellow=(226,218,52),linen_charcoal=(58,62,72),linen_taupe=(164,154,142),linen_grey=(120,122,132),linen_plum=(116,66,72),linen_white=(238,236,232)).items(): linen(n_,c_)
 def wicker(): y,x=np.mgrid[:512,:512]; a=((x//16)%2)*2-1; t=np.sin(y*2*np.pi/16*1+ (a>0)*np.pi); C=col((138,124,112))*(.78+.22*t+.1*noise(512,512,.5,71,20))[...,None]; save('wicker',C)
 wicker()
 def ribs(name,c,n=22): y,x=np.mgrid[:1024,:1024]; t=np.abs(np.sin(np.pi*y*n/1024)); save(name,col(c)*(.72+.32*t**.5+.08*noise(1024,1024,.8,72,12))[...,None])

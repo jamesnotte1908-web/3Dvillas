@@ -154,10 +154,10 @@ def posy():
 
 
 def lantern(w=.20, h=.40):
-    a = w / 2; q = .006; z0, z1 = .02, h * .66; B = [(-a, a, -a, a, 0, .012)] + [(sx * a - q, sx * a + q, sy * a - q, sy * a + q, 0, z1) for sx in (-1, 1) for sy in (-1, 1)] + [(-a, a, s * a - q, s * a + q, z1 - q, z1 + q) for s in (-1, 1)] + [(s * a - q, s * a + q, -a, a, z1 - q, z1 + q) for s in (-1, 1)]; boxes('lantern', B, 'rail'); t = .035; zt = h * .86
+    a = w / 2; q = .0038; z0, z1 = .02, h * .62; B = [(-a, a, -a, a, 0, .012)] + [(sx * a - q, sx * a + q, sy * a - q, sy * a + q, 0, z1) for sx in (-1, 1) for sy in (-1, 1)] + [(-a, a, s * a - q, s * a + q, z1 - q, z1 + q) for s in (-1, 1)] + [(s * a - q, s * a + q, -a, a, z1 - q, z1 + q) for s in (-1, 1)]; boxes('lantern', B, 'rail'); t = .035; zt = h * .86
     for sx in (-1, 1):
-        for sy in (-1, 1): tube('lantern rib', [(sx * a, sy * a, z1), (sx * t, sy * t, zt)], .005, 'rail', 4)
-    boxes('lantern cap', [(-t, t, -t, t, zt - .005, zt + .06)], 'rail', .003); tube('lantern ring', arc(0, zt + .115, .045, 0, 2 * pi, lod(20, 10), 0, 'xz')[:-1], .003, 'rail', 5, closed=True); cyl('candle', .036, .20, 'candle', 0, 0, .012, bevel=.004)
+        for sy in (-1, 1): tube('lantern rib', [(sx * a, sy * a, z1), (sx * t, sy * t, zt)], .0034, 'rail', 4)
+    boxes('lantern cap', [(-t, t, -t, t, zt - .005, zt + .06)], 'rail', .003); tube('lantern ring', arc(0, zt + .115, .045, 0, 2 * pi, lod(20, 10), 0, 'xz')[:-1], .003, 'rail', 5, closed=True); cyl('candle', .040, .19, 'candle', 0, 0, .012, bevel=.004)
 
 
 def trumpet(h=.46): lathe('trumpet vase', [(.045, .10), (.040, .11), (.030, .13), (.042, .145), (.030, .16), (.026, .22), (.030, .32), (.044, .42), (.062, h), (.058, h), (.040, .42), (.02, .30)], 'brushed'); lathe('vase foot', [(.048, 0), (.05, .02), (.046, .04), (.032, .05), (.046, .065), (.044, .10)], 'rustic')
