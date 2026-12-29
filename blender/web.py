@@ -19,11 +19,19 @@ def light():
         print(n, m, im.size, [os.path.getsize(f'{P}img/{n}-{m}-{s}.webp') // 1024 for s in (4096, 2048)], 'KB', flush=True)
 
 
+def seam(x):
+    """The denoiser does not know that the left and right edges of a 360 picture touch: spread the small jump between them over 45 degrees on both sides."""
+    from scipy.ndimage import gaussian_filter1d as blur
+    H, w = x.shape[:2]; n = w // 8; c = 3; d = np.log(np.maximum(x[:, -c:, :3].mean(1), 1e-3)) - np.log(np.maximum(x[:, :c, :3].mean(1), 1e-3)); ok = (np.abs(d).max(1, keepdims=True) < .22).astype('f4')
+    s = H / 170; d = blur(d * ok, s, axis=0, mode='nearest') / np.maximum(blur(ok, s, axis=0, mode='nearest'), .05) * np.clip(blur(ok, s, axis=0) * 1.5, 0, 1); f = (.5 + .5 * np.cos(np.linspace(0, np.pi, n)))[None, :, None].astype('f4')
+    x[:, :n, :3] *= np.exp(d[:, None] * .5 * f); x[:, -n:, :3] *= np.exp(-d[:, None] * .5 * f[:, ::-1]); return x
+
+
 def pano():
     for f in sorted(glob.glob(W + '/pano/*.npy')):
         k = os.path.basename(f)[:-4]; o = f'{P}img/360/{k}.webp'
         if os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(f): continue
-        x = np.load(f); y, ev = tone(x, None, *((.085, True, 0) if k == 'garden-dusk' else (.30, True, .6 if k.endswith('day') else .5))); im = Image.fromarray(y); im.save(o, quality=88, method=5); im.resize((1024, 512), Image.LANCZOS).save(o.replace('.webp', '-s.webp'), quality=72, method=5); print(k, im.size, 'ev %.2f' % ev, os.path.getsize(o) // 1024, 'KB', flush=True)
+        x = seam(np.load(f).astype('f4')); y, ev = tone(x, None, *((.085, True, 0) if k == 'garden-dusk' else (.30, True, .6 if k.endswith('day') else .5))); im = Image.fromarray(y); im.save(o, quality=88, method=5); im.resize((1024, 512), Image.LANCZOS).save(o.replace('.webp', '-s.webp'), quality=72, method=5); print(k, im.size, 'ev %.2f' % ev, os.path.getsize(o) // 1024, 'KB', flush=True)
 
 
 def plan():

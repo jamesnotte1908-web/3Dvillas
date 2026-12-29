@@ -16,7 +16,8 @@ def tone(x, ev=None, key=.30, pano=False, wb=.6, bloom=.05):
     if bloom:
         import cv2
         H, W = x.shape[:2]; hot = np.clip(cv2.resize(x, (W // 8, H // 8), interpolation=cv2.INTER_AREA) - 1, 0, 6).astype(np.float32)
-        out = sum(cv2.GaussianBlur(hot, (0, 0), max(.6, g * W / 4096 * 1.5), borderType=cv2.BORDER_WRAP if pano and False else cv2.BORDER_REFLECT) for g in (2, 6, 18)) / 3; x = x + bloom * cv2.resize(out, (W, H), interpolation=cv2.INTER_CUBIC)
+        n = 96 if pano else 0; hot = np.pad(hot, ((0, 0), (n, n), (0, 0)), 'wrap')
+        out = (sum(cv2.GaussianBlur(hot, (0, 0), max(.6, g * W / 4096 * 1.5), borderType=cv2.BORDER_REFLECT) for g in (2, 6, 18)) / 3)[:, n:n + W // 8]; x = x + bloom * cv2.resize(out, (W, H), interpolation=cv2.INTER_CUBIC)
     return np.clip(curve(x) * 255 + .5, 0, 255).astype(np.uint8), ev
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('dst'); p.add_argument('--ev', type=float); p.add_argument('--key', type=float, default=.30); p.add_argument('--wb', type=float, default=.6); p.add_argument('--width', type=int); p.add_argument('--q', type=int, default=88); p.add_argument('--pano', action='store_true'); a = p.parse_args(); x = np.load(a.src); y, ev = tone(x, a.ev, a.key, a.pano, a.wb)
